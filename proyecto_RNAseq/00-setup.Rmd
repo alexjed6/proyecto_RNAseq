@@ -1,0 +1,42 @@
+---
+title: "00-setup"
+author: "JEFERSON_ERASO_DIAZ"
+date: "2026-02-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+Script 00 — Setup (paquetes + rutas)
+
+
+```{r}
+if (!requireNamespace("BiocManager", quietly=TRUE)) install.packages("BiocManager")
+
+## RNA-seq / stats
+BiocManager::install(c("edgeR","limma"), update=FALSE, ask=FALSE)
+
+## metadata GEO
+BiocManager::install(c("GEOquery"), update=FALSE, ask=FALSE)
+
+## viz
+install.packages(c("ggplot2","ggpubr","RColorBrewer","dplyr","stringr","data.table"))
+
+## heatmaps
+BiocManager::install("ComplexHeatmap", update=FALSE, ask=FALSE)
+
+## annotation + enrichment
+BiocManager::install(c("biomaRt","AnnotationDbi","org.Hs.eg.db","clusterProfiler","fgsea"), update=FALSE, ask=FALSE)
+BiocManager::install("msigdb", update=FALSE, ask=FALSE)
+
+
+dir.create("results", showWarnings=FALSE)
+dir.create("results/tables", showWarnings=FALSE)
+dir.create("results/DEA", showWarnings=FALSE)
+dir.create("results/enrichment", showWarnings=FALSE)
+dir.create("figures", showWarnings=FALSE)
+```
+

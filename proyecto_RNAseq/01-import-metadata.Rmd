@@ -1,0 +1,98 @@
+---
+title: "01-import-metadata"
+author: "JEFERSON_ERASO_DIAZ"
+date: "2026-02-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+2) Script 01 — Importar counts + (re)construir metadata desde GEO
+
+2.1 Importar matriz no normalizada (counts crudos)
+
+```{r}
+library(data.table)
+library(dplyr)
+library(stringr)
+
+projectPath <- getwd()
+# source(file.path(projectPath, "src", "helperFunctions.R"))
+
+## 1) Leer counts crudos
+countsPath <- file.path(projectPath, "data", "02-data", "GSE110947_raw_counts_GRCh38.p13_NCBI.tsv")
+raw <- data.table::fread(countsPath)
+
+stopifnot("GeneID" %in% colnames(raw))
+
+gene_id <- raw$GeneID
+counts <- as.matrix(raw[, -1])
+rownames(counts) <- gene_id
+storage.mode(counts) <- "integer"
+
+saveRDS(counts, file.path(projectPath, "results", "counts_raw.rds"))
+
+## QC rápido
+libsize <- colSums(counts)
+qc_lib <- data.frame(sample=names(libsize), libsize=as.numeric(libsize)) %>%
+  arrange(desc(libsize))
+write.csv(qc_lib, file.path(projectPath, "results/tables", "QC_librarySize.csv"), row.names=FALSE)
+```
+
+
+
+2.2 Metadata desde GEO
+
+
+```{r}
+library(GEOquery)
+
+counts <- readRDS(file.path(projectPath, "results", "counts_raw.rds"))
+gsm_cols <- colnames(counts)
+
+gse <- GEOquery::getGEO("GSE110947", GSEMatrix = TRUE)   
+pheno <- pData(gse[[1]]) %>% tibble::rownames_to_column("gsm") %>%
+  filter(gsm %in% gsm_cols)
+
+meta <- pheno %>%
+  mutate(
+    title = as.character(title),
+    donor = str_extract(title, "^HD\\d+"),
+    stimulus = case_when(
+      str_detect(title, "_BG_") ~ "BG",
+      str_detect(title, "_Hemin_") ~ "Hemin",
+      str_detect(title, "_RPMI_") ~ "RPMI",
+      TRUE ~ NA_character_
+    ),
+    time = case_when(
+      str_detect(title, "_4h_") ~ "4h",
+      str_detect(title, "_24h_") ~ "24h",
+      str_detect(title, "_T0") ~ "0h",
+      TRUE ~ NA_character_
+    ),
+    day = case_when(
+      str_detect(title, "_d6_") ~ "d6",
+      str_detect(title, "_T0") ~ "T0",
+      TRUE ~ "priming"
+    ),
+    restim = case_when(
+      str_detect(title, "_LPS_") ~ "LPS",
+      TRUE ~ "none"
+    )
+  )
+
+## ordenar para que coincida con columnas del count
+meta <- meta %>%
+  mutate(gsm = factor(gsm, levels=gsm_cols)) %>%
+  arrange(gsm)
+
+stopifnot(all(as.character(meta$gsm) == gsm_cols))
+
+write.csv(meta, file.path(projectPath, "data/02-data", "metadata_reconstructed.csv"), row.names=FALSE)
+saveRDS(meta, file.path(projectPath, "results", "metadata_reconstructed.rds"))
+```
+

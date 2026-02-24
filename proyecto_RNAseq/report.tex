@@ -1,0 +1,537 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+  11pt,
+  a4paper]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Análisis Transcriptómico de Monocitos Humanos Estimulados},
+  pdfauthor={JEFERSON ALEXANDER ERASO DIAZ},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Análisis Transcriptómico de Monocitos Humanos Estimulados}
+\author{JEFERSON ALEXANDER ERASO DIAZ}
+\date{2026-02-18}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{5}
+\tableofcontents
+}
+\section{Introducción}\label{introducciuxf3n}
+
+Este estudio analiza datos públicos de RNA-seq (GEO) correspondientes a
+monocitos humanos diferenciados y estimulados bajo diferentes
+condiciones. El objetivo es evaluar cambios transcriptómicos inducidos
+por:
+
+\begin{itemize}
+\tightlist
+\item
+  \(\beta\)-glucano (BG) en 0h, 4h y 24h.
+\item
+  Re-estimulación con LPS en día 6 (d6\_LPS\_4h vs d6).
+\end{itemize}
+
+El análisis se realizó a partir de la matriz de expresión no normalizada
+obtenida a travez de la base de datos
+\href{https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE110947}{GEO}
+utilizando edgeR y limma-voom.
+
+\section{Diseño Experimental}\label{diseuxf1o-experimental}
+
+El diseño incluye:
+
+\begin{itemize}
+\tightlist
+\item
+  5 donantes humanos (HD34, HD37, HD48, HD49, HD51).
+\item
+  Estimulación con \(\beta\)-glucano.
+\item
+  Medición en 0h (basal), 4h (respuesta temprana) y 24h (respuesta
+  tardía).
+\item
+  Re-estimulación con LPS tras diferenciación (día 6).
+\end{itemize}
+
+El modelo estadístico incluyó la variable \emph{donor} para controlar
+variabilidad interindividual.
+
+\section{Preprocesado y Control de
+Calidad}\label{preprocesado-y-control-de-calidad}
+
+\subsection{Filtrado y Normalización}\label{filtrado-y-normalizaciuxf3n}
+
+\begin{itemize}
+\tightlist
+\item
+  Filtrado de genes de baja expresión mediante \texttt{filterByExpr}.
+\item
+  Normalización TMM (\texttt{calcNormFactors}).
+\item
+  Transformación logCPM para análisis exploratorio.
+\end{itemize}
+
+\section{Análisis Multivariante}\label{anuxe1lisis-multivariante}
+
+\subsection{Heatmap de correlación}\label{heatmap-de-correlaciuxf3n}
+
+\begin{center}\includegraphics[width=4.5in]{figures/Heatmap_correlation_BG} \end{center}
+
+Las muestras se agrupan principalmente por tiempo (0h, 4h, 24h),
+indicando que el tiempo post-estimulación es el principal eje de
+variación transcriptómica.
+
+Se ven 3 bloques grandes en la diagonal:
+
+\begin{itemize}
+\tightlist
+\item
+  Bloque 1 (arriba izquierda)
+\item
+  Bloque 2 (centro)
+\item
+  Bloque 3 (abajo derecha)
+\end{itemize}
+
+Cada bloque tiene alta correlación interna, esto indica que las muestras
+se agrupan claramente en tres grupos principales, en la barra de
+``time'', esos bloques corresponden a: - Un bloque = 0h - Un bloque = 4h
+- Un bloque = 24h
+
+Esto indica que las muestras del mismo tiempo son más similares entre
+sí. No se agrupan por donante, es decir, el tiempo es el factor que más
+influye en los datos. Dentro de cada bloque temporal, las muestras de
+distintos donantes siguen teniendo correlaciones muy altas, no se
+separan en subgrupos claros por donante, por lo que el efecto del
+donante es menor. No parece haber un fuerte ``batch effect'' por
+donante.
+
+\subsection{MDS}\label{mds}
+
+\begin{center}\includegraphics[width=4.5in]{figures/MDS_BG} \end{center}
+
+La dimensión principal (38\%) separa 0h de 24h, mientras que 4h ocupa
+una posición intermedia, consistente con una transición progresiva del
+transcriptoma.
+
+No se observaron outliers evidentes.
+
+se puede observar que la dimencion principal separa fuertemente 24h del
+resto, la otra dimencion, separa 4h de 0h, esto sugiere que el tiempo es
+el principal factor que explica la variación, más que el donante. Lo
+anterior esta en concordancia con el grafico Heatmap de correlación.
+
+\section{Expresión Diferencial}\label{expresiuxf3n-diferencial}
+
+El análisis se realizó con limma-voom, ajustando por donor.
+
+\begin{longtable}[t]{lrrrr}
+\caption{\label{tab:unnamed-chunk-2}Resumen de genes diferencialmente expresados (FDR < 0.05 y |logFC| > 1).}\\
+\toprule
+Contrast & tested & DEGs & up & down\\
+\midrule
+BG 4h vs 0h & 18000 & 6744 & 1388 & 1978\\
+BG 24h vs 0h & 18000 & 10050 & 2934 & 3144\\
+LPS d6\_LPS\_4h vs d6 & 19498 & 12656 & 2618 & 2565\\
+\bottomrule
+\end{longtable}
+
+En la anterior tabla se presenta el número de genes diferencialmente
+expresados (DEGs) identificados en cada contraste, utilizando como
+criterios estadísticos un FDR \textless{} 0.05 y un
+\textbar logFC\textbar{} \textgreater{} 1.
+
+En la comparación BG 4h vs 0h, se analizaron 18.000 genes, de los cuales
+6.744 mostraron expresión diferencial significativa. De estos, 1.388 se
+encontraron sobreexpresados (upregulados) y 1.978 subexpresados
+(downregulados), lo que evidencia una activación transcripcional
+temprana tras la estimulación con \(\beta\)-glucano.
+
+En el contraste BG 24h vs 0h, también se evaluaron 18.000 genes,
+observándose un incremento notable en el número de DEGs (10.050). En
+esta condición, 2.934 genes se encontraron upregulados y 3.144
+downregulados, indicando que la respuesta transcripcional se intensifica
+y se amplifica a las 24 horas, lo que sugiere una reprogramación celular
+más profunda en comparación con la fase temprana.
+
+Finalmente, en la comparación LPS d6\_LPS\_4h vs d6, donde se analizaron
+19.498 genes, se identificaron 12.656 genes diferencialmente expresados.
+De estos, 2.618 fueron upregulados y 2.565 downregulados. Este contraste
+mostró el mayor número total de DEGs, lo que refleja una respuesta
+transcripcional robusta tras la re-estimulación con LPS en el día 6,
+consistente con un fenómeno de memoria o potenciación funcional inducida
+previamente por \(\beta\)-glucano.
+
+En conjunto, los resultados evidencian un incremento progresivo en la
+magnitud de la respuesta génica desde la activación temprana (4h) hasta
+la re-estimulación secundaria, respaldando la existencia de una
+reprogramación transcripcional sostenida.
+
+\subsection{BG 4h vs 0h}\label{bg-4h-vs-0h}
+
+\begin{center}\includegraphics[width=7in]{figures/Volcano_BG_4h_vs_0h} \end{center}
+
+El grafico muestra una comparación de estimulación con \(\beta\)-glucano
+durante 4h vs condición basal (0h). Se observa un número considerable de
+genes diferencialmente expresados, indicando una respuesta temprana al
+estímulo. Hay distribución casi simétrica de genes upregulados y
+downregulados. La magnitud de cambio (logFC) es moderada (principalmente
+entre ±2--4).La significancia estadística es alta en un subconjunto
+importante de genes.
+
+\subsubsection{Top genes más significativos: BG 4h vs 0h --- Top
+20}\label{top-genes-muxe1s-significativos-bg-4h-vs-0h-top-20}
+
+\begin{longtable}[t]{llllrrrrrrl}
+\caption{\label{tab:unnamed-chunk-3}Top 20 genes (por FDR) en BG 4h vs 0h (anotados con SYMBOL y GENENAME).}\\
+\toprule
+ & ENTREZID & SYMBOL & GENENAME & logFC & AveExpr & t & P.Value & adj.P.Val & B & direction\\
+\midrule
+1052 & 1052 & CEBPD & CCAAT enhancer binding protein delta & -4.150 & 5.703 & -18.545 & 0 & 0 & 14.279 & Down\\
+91768 & 91768 & CABLES1 & Cdk5 and Abl enzyme substrate 1 & -2.923 & 2.873 & -17.692 & 0 & 0 & 13.578 & Down\\
+1028 & 1028 & CDKN1C & cyclin dependent kinase inhibitor 1C & -3.889 & 2.380 & -16.417 & 0 & 0 & 12.664 & Down\\
+81788 & 81788 & NUAK2 & NUAK family kinase 2 & -2.968 & 4.380 & -15.384 & 0 & 0 & 12.190 & Down\\
+3643 & 3643 & INSR & insulin receptor & -2.537 & 4.711 & -15.067 & 0 & 0 & 11.987 & Down\\
+\addlinespace
+9121 & 9121 & SLC16A5 & solute carrier family 16 member 5 & -2.256 & 3.709 & -14.072 & 0 & 0 & 11.182 & Down\\
+255809 & 255809 & C19orf38 & chromosome 19 open reading frame 38 & -3.114 & 3.830 & -13.619 & 0 & 0 & 10.827 & Down\\
+284119 & 284119 & CAVIN1 & caveolae associated protein 1 & 3.709 & 1.747 & 13.609 & 0 & 0 & 10.714 & Up\\
+152110 & 152110 & NEK10 & NIMA related kinase 10 & 3.589 & 1.728 & 13.605 & 0 & 0 & 10.550 & Up\\
+23514 & 23514 & SPIDR & scaffold protein involved in DNA repair & -2.298 & 5.106 & -13.550 & 0 & 0 & 10.819 & Down\\
+\addlinespace
+8854 & 8854 & ALDH1A2 & aldehyde dehydrogenase 1 family member A2 & 4.637 & 4.599 & 13.378 & 0 & 0 & 10.629 & Up\\
+388115 & 388115 & CCDC9B & coiled-coil domain containing 9B & -2.853 & 2.012 & -13.280 & 0 & 0 & 10.399 & Down\\
+1591 & 1591 & CYP24A1 & cytochrome P450 family 24 subfamily A member 1 & -4.825 & -1.659 & -12.965 & 0 & 0 & 9.620 & Down\\
+4023 & 4023 & LPL & lipoprotein lipase & 5.925 & 4.505 & 12.856 & 0 & 0 & 10.169 & Up\\
+10808 & 10808 & HSPH1 & heat shock protein family H (Hsp110) member 1 & 2.421 & 6.799 & 12.682 & 0 & 0 & 10.075 & Up\\
+\addlinespace
+3148 & 3148 & HMGB2 & high mobility group box 2 & -2.547 & 4.359 & -12.653 & 0 & 0 & 10.037 & Down\\
+151011 & 151011 & SEPTIN10 & septin 10 & 2.945 & 4.275 & 12.558 & 0 & 0 & 9.932 & Up\\
+105372424 & 105372424 & LOC105372424 & uncharacterized LOC105372424 & -4.258 & -3.073 & -12.497 & 0 & 0 & 8.364 & Down\\
+84951 & 84951 & TNS4 & tensin 4 & -4.809 & -2.278 & -12.438 & 0 & 0 & 8.731 & Down\\
+115727 & 115727 & RASGRP4 & RAS guanyl releasing protein 4 & -2.486 & 4.102 & -12.355 & 0 & 0 & 9.758 & Down\\
+\bottomrule
+\end{longtable}
+
+Los top genes incluyen tanto valores positivos como negativos de logFC.
+Predominan genes Down entre los más extremos, los estadísticos t son
+elevados. Todos presentan FDR \(\approx\) 0 (muy alta significancia). En
+BG 4h vs 0h se observan cambios estadísticamente robustos, con
+predominio de genes regulados negativamente entre los más extremos. Esto
+sugiere que la respuesta temprana incluye una componente importante de
+represión transcriptómica además de activación. La magnitud moderada de
+logFC es consistente con una respuesta inicial en desarrollo.
+
+\subsection{BG 24h vs 0h}\label{bg-24h-vs-0h}
+
+\begin{center}\includegraphics[width=7in]{figures/Volcano_BG_24h_vs_0h} \end{center}
+
+La magnitud del cambio es mayor que a 4h, lo que sugiere consolidación y
+amplificación de la respuesta transcriptómica. Mucho mayor número de
+genes diferencialmente expresados que a las 4h, se obserba ayor
+dispersión en logFC, mayor número de genes con altísima significancia
+estadística y respuesta más intensa tanto en activación como en
+represión.
+
+\subsubsection{Top genes más significativos: BG 24h vs 0h --- Top
+20}\label{top-genes-muxe1s-significativos-bg-24h-vs-0h-top-20}
+
+\begin{longtable}[t]{llllrrrrrrl}
+\caption{\label{tab:unnamed-chunk-4}Top 20 genes (por FDR) en BG 24h vs 0h (anotados con SYMBOL y GENENAME).}\\
+\toprule
+ & ENTREZID & SYMBOL & GENENAME & logFC & AveExpr & t & P.Value & adj.P.Val & B & direction\\
+\midrule
+8013 & 8013 & NR4A3 & nuclear receptor subfamily 4 group A member 3 & -5.020 & 7.267 & -27.688 & 0 & 0 & 19.092 & Down\\
+29094 & 29094 & LGALSL & galectin like & -5.497 & 1.873 & -23.102 & 0 & 0 & 16.228 & Down\\
+8436 & 8436 & CAVIN2 & caveolae associated protein 2 & -4.692 & 4.659 & -22.602 & 0 & 0 & 16.727 & Down\\
+2162 & 2162 & F13A1 & coagulation factor XIII A chain & -4.952 & 5.118 & -21.864 & 0 & 0 & 16.400 & Down\\
+2354 & 2354 & FOSB & FosB proto-oncogene, AP-1 transcription factor subunit & -7.911 & 6.222 & -21.676 & 0 & 0 & 16.240 & Down\\
+\addlinespace
+4052 & 4052 & LTBP1 & latent transforming growth factor beta binding protein 1 & -4.720 & 2.065 & -21.649 & 0 & 0 & 15.792 & Down\\
+81027 & 81027 & TUBB1 & tubulin beta 1 class VI & -4.036 & 5.615 & -21.389 & 0 & 0 & 16.191 & Down\\
+3164 & 3164 & NR4A1 & nuclear receptor subfamily 4 group A member 1 & -6.869 & 5.457 & -21.310 & 0 & 0 & 16.055 & Down\\
+1191 & 1191 & CLU & clusterin & -4.558 & 3.145 & -20.742 & 0 & 0 & 15.614 & Down\\
+58489 & 58489 & ABHD17C & abhydrolase domain containing 17C, depalmitoylase & -4.780 & 3.568 & -20.577 & 0 & 0 & 15.601 & Down\\
+\addlinespace
+27076 & 27076 & LYPD3 & LY6/PLAUR domain containing 3 & -7.138 & 1.779 & -20.535 & 0 & 0 & 14.938 & Down\\
+3674 & 3674 & ITGA2B & integrin subunit alpha 2b & -4.845 & 2.658 & -20.409 & 0 & 0 & 15.392 & Down\\
+1889 & 1889 & ECE1 & endothelin converting enzyme 1 & -5.043 & 6.279 & -20.037 & 0 & 0 & 15.435 & Down\\
+83699 & 83699 & SH3BGRL2 & SH3 domain binding glutamate rich protein like 2 & -4.884 & 3.002 & -19.715 & 0 & 0 & 15.048 & Down\\
+1950 & 1950 & EGF & epidermal growth factor & -5.535 & 0.200 & -19.601 & 0 & 0 & 14.113 & Down\\
+\addlinespace
+4929 & 4929 & NR4A2 & nuclear receptor subfamily 4 group A member 2 & -6.879 & 5.763 & -19.153 & 0 & 0 & 14.874 & Down\\
+54855 & 54855 & TENT5C & terminal nucleotidyltransferase 5C & -4.296 & 5.037 & -18.703 & 0 & 0 & 14.637 & Down\\
+3690 & 3690 & ITGB3 & integrin subunit beta 3 & -4.413 & 4.665 & -18.495 & 0 & 0 & 14.482 & Down\\
+25893 & 25893 & TRIM58 & tripartite motif containing 58 & -5.422 & 2.187 & -18.378 & 0 & 0 & 14.080 & Down\\
+4900 & 4900 & NRGN & neurogranin & -3.531 & 5.263 & -18.356 & 0 & 0 & 14.417 & Down\\
+\bottomrule
+\end{longtable}
+
+logFC más extremos (hasta -7.9). Estadísticos t mucho más elevados
+(-27). Más genes Down entre los top 20. Señal más fuerte que en 4h. En
+BG 24h vs 0h la amplitud de los cambios transcriptómicos es mayor que a
+4h, tanto en magnitud de logFC como en estadístico t. Esto indica que el
+efecto del estímulo se intensifica con el tiempo, generando una
+reorganización transcriptómica más pronunciada y consistente.
+
+\subsection{LPS rechallenge, Re-estimulación tras diferenciació
+(d6\_LPS\_4h vs
+d6)}\label{lps-rechallenge-re-estimulaciuxf3n-tras-diferenciaciuxf3-d6_lps_4h-vs-d6}
+
+\begin{center}\includegraphics[width=7in]{figures/Volcano_LPS_d6LPS4h_vs_d6} \end{center}
+
+Es el gráfico con mayor magnitud de significancia (-log10 adj.P.Val muy
+elevados), LogFC alcanza valores extremos (hasta ±10--12), hay un gran
+número de genes altamente activados. Se observa un amplio número de
+genes altamente activados, acompañado de una marcada asimetría hacia
+genes upregulados. En conjunto, estos resultados demuestran que la
+re-estimulación con LPS tras la diferenciación induce la perturbación
+más intensa del transcriptoma, sugiriendo una respuesta transcripcional
+masiva y coordinada en comparación con las otras condiciones analizadas.
+
+\subsubsection{Top genes más significativos: LPS rechallenge --- Top
+20}\label{top-genes-muxe1s-significativos-lps-rechallenge-top-20}
+
+\begin{longtable}[t]{llllrrrrrrl}
+\caption{\label{tab:unnamed-chunk-5}Top 20 genes (por FDR) en LPS d6_LPS_4h vs d6 (anotados con SYMBOL y GENENAME).}\\
+\toprule
+ & ENTREZID & SYMBOL & GENENAME & logFC & AveExpr & t & P.Value & adj.P.Val & B & direction\\
+\midrule
+79993 & 79993 & ELOVL7 & ELOVL fatty acid elongase 7 & 7.748 & 2.577 & 46.275 & 0 & 0 & 59.603 & Up\\
+57162 & 57162 & PELI1 & pellino E3 ubiquitin protein ligase 1 & 5.125 & 6.216 & 42.514 & 0 & 0 & 58.272 & Up\\
+9589 & 9589 & WTAP & WT1 associated protein & 3.701 & 7.432 & 42.164 & 0 & 0 & 58.116 & Up\\
+490 & 490 & ATP2B1 & ATPase plasma membrane Ca2+ transporting 1 & 3.303 & 7.575 & 41.357 & 0 & 0 & 57.520 & Up\\
+9636 & 9636 & ISG15 & ISG15 ubiquitin like modifier & 7.840 & 5.404 & 39.649 & 0 & 0 & 55.895 & Up\\
+\addlinespace
+7185 & 7185 & TRAF1 & TNF receptor associated factor 1 & 6.690 & 7.498 & 37.452 & 0 & 0 & 54.398 & Up\\
+3437 & 3437 & IFIT3 & interferon induced protein with tetratricopeptide repeats 3 & 7.499 & 6.766 & 37.362 & 0 & 0 & 54.239 & Up\\
+4940 & 4940 & OAS3 & 2'-5'-oligoadenylate synthetase 3 & 4.817 & 7.258 & 37.259 & 0 & 0 & 54.229 & Up\\
+5743 & 5743 & PTGS2 & prostaglandin-endoperoxide synthase 2 & 8.958 & 5.814 & 37.241 & 0 & 0 & 54.019 & Up\\
+57169 & 57169 & ZNFX1 & zinc finger NFX1-type containing 1 & 3.076 & 8.621 & 36.904 & 0 & 0 & 53.968 & Up\\
+\addlinespace
+64135 & 64135 & IFIH1 & interferon induced with helicase C domain 1 & 4.658 & 6.927 & 35.965 & 0 & 0 & 53.144 & Up\\
+4790 & 4790 & NFKB1 & nuclear factor kappa B subunit 1 & 4.060 & 8.206 & 35.327 & 0 & 0 & 52.600 & Up\\
+4939 & 4939 & OAS2 & 2'-5'-oligoadenylate synthetase 2 & 4.888 & 7.236 & 35.305 & 0 & 0 & 52.567 & Up\\
+2180 & 2180 & ACSL1 & acyl-CoA synthetase long chain family member 1 & 3.497 & 9.801 & 35.273 & 0 & 0 & 52.551 & Up\\
+79132 & 79132 & DHX58 & DExH-box helicase 58 & 4.206 & 5.526 & 34.866 & 0 & 0 & 52.142 & Up\\
+\addlinespace
+57655 & 57655 & GRAMD1A & GRAM domain containing 1A & 4.141 & 6.967 & 34.573 & 0 & 0 & 51.914 & Up\\
+10049 & 10049 & DNAJB6 & DnaJ heat shock protein family (Hsp40) member B6 & 2.446 & 7.191 & 34.299 & 0 & 0 & 51.677 & Up\\
+23424 & 23424 & TDRD7 & tudor domain containing 7 & 3.251 & 5.729 & 34.123 & 0 & 0 & 51.497 & Up\\
+107984251 & 107984251 & NA & NA & 3.909 & 2.448 & 34.086 & 0 & 0 & 51.074 & Up\\
+9334 & 9334 & B4GALT5 & beta-1,4-galactosyltransferase 5 & 3.414 & 8.059 & 33.827 & 0 & 0 & 51.243 & Up\\
+\bottomrule
+\end{longtable}
+
+logFC extremadamente altos (hasta +8.9). Estadísticos t muy elevados
+(\textasciitilde46). Todos los top 20 son Up. Señal estadística mucho
+más intensa que en BG.El contraste LPS d6\_LPS\_4h vs d6 muestra la
+mayor magnitud de cambio transcriptómico del estudio. Los valores de
+logFC y estadístico t son significativamente superiores a los observados
+en los contrastes de priming con BG. La uniformidad direccional en los
+top genes (todos regulados al alza) indica una activación
+transcriptómica masiva y altamente coordinada.
+
+El análisis transcriptómico en 5 donantes humanos estimulados con
+\(\beta\)-glucano revela un proceso dinámico en tres fases: - Fase 1:
+Activación temprana (4h) - Fase 2: Reprogramación establecida (24h) -
+Fase 3: Respuesta secundaria amplificada (LPS día 6)
+
+La progresión observada entre los tres gráficos confirma que el
+\(\beta\)-glucano no solo activa transitoriamente, sino que establece
+una memoria funcional detectable tras la diferenciación y
+re-estimulación.
+
+\section{Enriquecimiento Funcional}\label{enriquecimiento-funcional}
+
+El análisis de enriquecimiento se realizó utilizando los rankings
+derivados del estadístico moderado (t) obtenido mediante limma-voom. Se
+empleó MSigDB Hallmark como colección de referencia y el algoritmo fgsea
+para evaluar enriquecimiento basado en ranking.
+
+\begin{center}\includegraphics{report_files/figure-latex/unnamed-chunk-6-1} \end{center}
+
+\begin{verbatim}
+## <theme> List of 1
+##  $ axis.text.x: <ggplot2::element_text>
+##   ..@ family       : NULL
+##   ..@ face         : NULL
+##   ..@ italic       : chr NA
+##   ..@ fontweight   : num NA
+##   ..@ fontwidth    : num NA
+##   ..@ colour       : NULL
+##   ..@ size         : NULL
+##   ..@ hjust        : num 1
+##   ..@ vjust        : NULL
+##   ..@ angle        : num 45
+##   ..@ lineheight   : NULL
+##   ..@ margin       : NULL
+##   ..@ debug        : NULL
+##   ..@ inherit.blank: logi FALSE
+##  @ complete: logi FALSE
+##  @ validate: logi TRUE
+\end{verbatim}
+
+Los resultados muestran que:
+
+\begin{itemize}
+\tightlist
+\item
+  Como se observa en el gráfico de barras los contrastes con mayor
+  número de genes diferencialmente expresados (BG 24h y LPS rechallenge)
+  presentan también mayor número de conjuntos enriquecidos.
+\end{itemize}
+
+\begin{center}\includegraphics{report_files/figure-latex/unnamed-chunk-7-1} \end{center}
+
+\begin{verbatim}
+## <ggplot2::labels> List of 1
+##  $ y: chr "|logFC|"
+\end{verbatim}
+
+\begin{itemize}
+\item
+  La magnitud del enriquecimiento es mayor en el contraste LPS
+  d6\_LPS\_4h vs d6, consistente con su mayor perturbación global
+  observada en los volcano plots.
+\item
+  El contraste BG 4h vs 0h presenta enriquecimientos menos pronunciados,
+  coherente con su menor número de DEGs y menor amplitud de logFC.
+\end{itemize}
+
+Estos resultados refuerzan que el efecto del estímulo aumenta
+progresivamente con el tiempo (4h → 24h) y alcanza su máxima intensidad
+bajo re-estimulación con LPS.
+
+\section{Conclusiones}\label{conclusiones}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  El tiempo post-estimulación es el principal determinante de la
+  variación transcriptómica.
+\item
+  La respuesta a \(\beta\)-glucano es progresiva, con mayor magnitud a
+  24h que a 4h.
+\item
+  La re-estimulación con LPS produce la respuesta transcriptómica más
+  intensa del experimento.
+\item
+  Aunque el estudio evalúa transcriptómica, los resultados son
+  consistentes con un modelo de modulación funcional asociada a trained
+  immunity.
+\end{enumerate}
+
+\section{Métodos -- Recursos Clave}\label{muxe9todos-recursos-clave}
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Recurso & Versión \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+R & 4.5.2 \\
+edgeR & 4.8.2 \\
+limma & 3.66.0 \\
+ComplexHeatmap & 2.26.1 \\
+fgsea & 1.36.2 \\
+org.Hs.eg.db & 3.22.0 \\
+\end{longtable}
+
+Datos obtenidos de GEO (GSE110947).
+
+\section{Reproducibilidad}\label{reproducibilidad}
+
+Todos los análisis fueron realizados en R siguiendo un pipeline
+estructurado y reproducible. Los scripts están disponibles en el
+repositorio
+\href{https://github.com/alexjed6/proyecto_RNAseq.git}{GitHub}
+correspondiente.
+
+\end{document}

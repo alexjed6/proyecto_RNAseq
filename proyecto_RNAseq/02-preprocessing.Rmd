@@ -1,0 +1,102 @@
+---
+title: "02-preprocessing"
+author: "JEFERSON_ERASO_DIAZ"
+date: "2026-02-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+Script 02 — Preprocesado (filtrado + normalización + multivariante) con edgeR
+
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(ComplexHeatmap)
+library(RColorBrewer)
+library(edgeR)
+
+projectPath <- getwd()
+
+counts <- readRDS(file.path(projectPath, "results", "counts_raw.rds"))
+meta   <- read.csv(file.path(projectPath, "data/02-data", "metadata_reconstructed.csv")) %>%
+  mutate(gsm = as.character(gsm))
+
+##  (A) Definir subconjuntos requeridos 
+## 1) BG priming: T0 vs BG_4h vs BG_24h (sin d6)
+meta_BG <- meta %>%
+  filter(day != "d6") %>%
+  filter(
+    (time=="0h" & grepl("_T0", title)) |
+    (stimulus=="BG" & time %in% c("4h","24h") & restim=="none")
+  ) %>%
+  mutate(
+    donor = factor(donor),
+    time  = factor(time, levels=c("0h","4h","24h"))
+  )
+
+counts_BG <- counts[, meta_BG$gsm, drop=FALSE]
+
+## 2) LPS rechallenge: d6_LPS_4h vs d6 (NO existe LPS_24h en RNA-seq)
+meta_LPS <- meta %>%
+  filter(day=="d6") %>%
+  filter((restim=="LPS" & time=="4h") | (restim=="none")) %>%
+  mutate(
+    donor = factor(donor),
+    stimulus = factor(stimulus),
+    condition = ifelse(restim=="LPS","d6_LPS_4h","d6"),
+    condition = factor(condition, levels=c("d6","d6_LPS_4h"))
+  )
+counts_LPS <- counts[, meta_LPS$gsm, drop=FALSE]
+
+saveRDS(meta_BG, file.path(projectPath, "results/meta_BG.rds"))
+saveRDS(counts_BG, file.path(projectPath, "results/counts_BG.rds"))
+saveRDS(meta_LPS, file.path(projectPath, "results/meta_LPS.rds"))
+saveRDS(counts_LPS, file.path(projectPath, "results/counts_LPS.rds"))
+
+##  (B) QC básico 
+qc_BG <- data.frame(
+  sample = colnames(counts_BG),
+  libsize = colSums(counts_BG),
+  detected = colSums(counts_BG > 0)
+) %>% cbind(meta_BG[match(colnames(counts_BG), meta_BG$gsm), c("donor","time","stimulus")])
+
+write.csv(qc_BG, file.path(projectPath, "results/tables/QC_BG.csv"), row.names=FALSE)
+
+##  (C) Filtrado + normalización (edgeR) 
+dge_BG <- DGEList(counts_BG)
+keep_BG <- filterByExpr(dge_BG, group = meta_BG$time)
+dge_BG <- dge_BG[keep_BG, , keep.lib.sizes=FALSE]
+
+dge_BG <- calcNormFactors(dge_BG, method="TMM")
+logCPM_BG <- cpm(dge_BG, log=TRUE, prior.count=1)
+
+saveRDS(dge_BG, file.path(projectPath, "results/dge_BG.rds"))
+saveRDS(logCPM_BG, file.path(projectPath, "results/logCPM_BG.rds"))
+
+##  (D) Multivariante: MDS (muy usado con edgeR) 
+png(file.path(projectPath, "figures/MDS_BG.png"), width=900, height=600, res=150)
+plotMDS(dge_BG, labels=meta_BG$time, col=as.integer(meta_BG$time))
+dev.off()
+
+##  (E) Heatmap de correlación 
+cor_BG <- cor(logCPM_BG, method="pearson")
+
+ha <- HeatmapAnnotation(
+  time = meta_BG$time,
+  donor = meta_BG$donor,
+  col = list(
+    time = setNames(brewer.pal(length(levels(meta_BG$time)), "Set2"), levels(meta_BG$time))
+  )
+)
+
+png(file.path(projectPath, "figures/Heatmap_correlation_BG.png"), width=900, height=800, res=150)
+Heatmap(cor_BG, top_annotation = ha, name="cor")
+dev.off()
+```
+

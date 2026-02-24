@@ -1,0 +1,185 @@
+---
+title: "03-DEA-enrichment"
+author: "JEFERSON_ERASO_DIAZ"
+date: "2026-02-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+Script 03 — DEA con limma+voom + Enrichment (msigdb/fgsea)
+
+
+```{r}
+library(dplyr)
+library(stringr)
+library(edgeR)
+library(limma)
+library(ggplot2)
+library(ComplexHeatmap)
+
+library(org.Hs.eg.db)
+library(AnnotationDbi)
+library(msigdb)
+library(clusterProfiler)
+library(fgsea)
+
+library(msigdbr)
+
+projectPath <- getwd()
+
+##  BG DEA: 4h vs 0h, 24h vs 0h 
+dge_BG <- readRDS(file.path(projectPath, "results/dge_BG.rds"))
+meta_BG <- readRDS(file.path(projectPath, "results/meta_BG.rds"))
+
+## diseño: controlar DONOR (muy importante en humanos)
+design_BG <- model.matrix(~ 0 + time + donor, data=meta_BG)
+colnames(design_BG) <- make.names(colnames(design_BG))
+
+v_BG <- voom(dge_BG, design_BG, plot=FALSE)
+fit_BG <- lmFit(v_BG, design_BG)
+
+contr_BG <- makeContrasts(
+  BG_4h_vs_0h = time4h - time0h,
+  BG_24h_vs_0h = time24h - time0h,
+  levels = design_BG
+)
+fit_BG2 <- contrasts.fit(fit_BG, contr_BG)
+fit_BG2 <- eBayes(fit_BG2)
+
+tt_BG_4h <- topTable(fit_BG2, coef="BG_4h_vs_0h", number=Inf, sort.by="P")
+tt_BG_24h <- topTable(fit_BG2, coef="BG_24h_vs_0h", number=Inf, sort.by="P")
+
+write.csv(tt_BG_4h, file.path(projectPath, "results/DEA/tt_BG_4h_vs_0h.csv"))
+write.csv(tt_BG_24h, file.path(projectPath, "results/DEA/tt_BG_24h_vs_0h.csv"))
+
+##  LPS rechallenge DEA: d6_LPS_4h vs d6 
+counts_LPS <- readRDS(file.path(projectPath, "results/counts_LPS.rds"))
+meta_LPS <- readRDS(file.path(projectPath, "results/meta_LPS.rds"))
+
+dge_LPS <- DGEList(counts_LPS)
+keep_LPS <- filterByExpr(dge_LPS, group = interaction(meta_LPS$stimulus, meta_LPS$condition))
+dge_LPS <- dge_LPS[keep_LPS, , keep.lib.sizes=FALSE]
+dge_LPS <- calcNormFactors(dge_LPS, method="TMM")
+
+design_LPS <- model.matrix(~ 0 + condition + donor + stimulus, data=meta_LPS)
+colnames(design_LPS) <- make.names(colnames(design_LPS))
+
+v_LPS <- voom(dge_LPS, design_LPS, plot=FALSE)
+fit_LPS <- lmFit(v_LPS, design_LPS)
+
+contr_LPS <- makeContrasts(
+  LPS_4h_vs_d6 = conditiond6_LPS_4h - conditiond6,
+  levels = design_LPS
+)
+
+fit_LPS2 <- eBayes(contrasts.fit(fit_LPS, contr_LPS))
+tt_LPS <- topTable(fit_LPS2, coef="LPS_4h_vs_d6", number=Inf, sort.by="P")
+write.csv(tt_LPS, file.path(projectPath, "results/DEA/tt_LPS_d6LPS4h_vs_d6.csv"))
+
+##  Anotación: ENTREZ -> SYMBOL 
+annot_symbols <- function(df){
+  entrez <- rownames(df)
+  
+  sym <- mapIds(org.Hs.eg.db, 
+                keys=entrez, 
+                column="SYMBOL", 
+                keytype="ENTREZID", 
+                multiVals="first")
+  name <- mapIds(org.Hs.eg.db,
+                 keys = entrez,
+                 column = "GENENAME",
+                 keytype = "ENTREZID",
+                 multiVals = "first")
+  
+  df$SYMBOL <- unname(sym[entrez])
+  df$GENENAME <- unname(name[entrez])
+  return(df)
+}
+tt_BG_4h  <- annot_symbols(tt_BG_4h)
+tt_BG_24h <- annot_symbols(tt_BG_24h)
+tt_LPS    <- annot_symbols(tt_LPS)
+
+write.csv(tt_BG_4h,  file.path(projectPath, "results/DEA/tt_BG_4h_vs_0h_annot.csv"))
+write.csv(tt_BG_24h, file.path(projectPath, "results/DEA/tt_BG_24h_vs_0h_annot.csv"))
+write.csv(tt_LPS,    file.path(projectPath, "results/DEA/tt_LPS_d6LPS4h_vs_d6_annot.csv"))
+
+##  Volcano rápido 
+volcano <- function(df, out){
+  df <- df %>%
+    mutate(sig = adj.P.Val < 0.05 & abs(logFC) > 1)
+
+  p <- ggplot(df, aes(logFC, -log10(adj.P.Val))) +
+    geom_point(aes(alpha=sig)) +
+    theme_bw() + guides(alpha="none")
+  ggsave(out, p, width=7, height=5)
+}
+
+volcano(tt_BG_4h,  file.path(projectPath, "figures/Volcano_BG_4h_vs_0h.png"))
+volcano(tt_BG_24h, file.path(projectPath, "figures/Volcano_BG_24h_vs_0h.png"))
+volcano(tt_LPS,    file.path(projectPath, "figures/Volcano_LPS_d6LPS4h_vs_d6.png"))
+
+##  Enrichment con fgsea (MSigDB Hallmark como ejemplo) 
+## (ranking por estadístico moderado: t)
+hallmark <- msigdbr(species = "Homo sapiens", category = "H") %>%
+  dplyr::select(gs_name, entrez_gene) %>%
+  split(.$entrez_gene, .$gs_name)
+
+#run_fgsea <- function(fit_obj, coef_name, outprefix){
+ # tstats <- fit_obj$t[, coef_name]
+#  ranks <- sort(tstats, decreasing=TRUE)#
+#
+#  fg <- fgsea(pathways = hallmark, stats = ranks, nperm = 5000)
+#  fg <- fg[order(fg$padj), ]
+ # write.csv(fg, file.path(projectPath, "results/enrichment", paste0(outprefix, "_fgsea_hallmark.csv")), row.names=FALSE)
+#}
+
+
+
+run_fgsea <- function(fit_obj, coef_name, outprefix){
+
+  # Extraer t-statistics
+  tstats <- fit_obj$t[, coef_name]
+
+  # Eliminar NA
+  tstats <- tstats[!is.na(tstats)]
+
+  # Ordenar
+  ranks <- sort(tstats, decreasing = TRUE)
+
+  # Romper empates mínimos (opcional pero recomendado)
+  ranks <- ranks + rnorm(length(ranks), 0, 1e-10)
+
+  # Ejecutar fgsea moderno
+  fg <- fgseaMultilevel(
+    pathways = hallmark,
+    stats = ranks
+  )
+
+  # Ordenar por FDR
+  fg <- fg[order(fg$padj), ]
+
+  # Convertir leadingEdge (lista) a string
+  fg$leadingEdge <- sapply(fg$leadingEdge, paste, collapse = ",")
+
+  # Convertir a data.frame normal
+  fg <- as.data.frame(fg)
+
+  # Guardar
+  write.csv(
+    fg,
+    file.path(projectPath, "results/enrichment",
+              paste0(outprefix, "_fgsea_hallmark.csv")),
+    row.names = FALSE
+  )
+}
+
+run_fgsea(fit_BG2, "BG_4h_vs_0h",  "BG_4h_vs_0h")
+run_fgsea(fit_BG2, "BG_24h_vs_0h", "BG_24h_vs_0h")
+run_fgsea(fit_LPS2, "LPS_4h_vs_d6","LPS_d6LPS4h_vs_d6")
+```
+
